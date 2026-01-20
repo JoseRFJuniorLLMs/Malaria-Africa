@@ -1,0 +1,21 @@
+# Dependências Python para conversão e teste do modelo
+# Instale com: pip install -r requirements.txt
+
+# Framework YOLO
+ultralytics>=8.0.0
+
+# Processamento de imagens
+opencv-python>=4.8.0
+Pillow>=10.0.0
+
+# ONNX (para conversão)
+onnx>=1.14.0
+onnxruntime>=1.15.0
+
+# Deep Learning
+torch>=2.0.0
+torchvision>=0.15.0
+
+# Utilitários
+numpy>=1.24.0
+matplotlib>=3.7.0

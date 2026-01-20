@@ -1,0 +1,162 @@
+📁 ESTRUTURA DO PROJETO - Sistema de Detecção de Malária
+===========================================================
+
+malaria-detector/
+│
+├── 📁 assets/
+│   └── 📁 models/
+│       └── best_yolo.onnx          # Modelo convertido (19MB)
+│
+├── 📁 static/
+│   └── index.html                  # Interface web
+│
+├── 📁 laminas/                     # (Opcional) Imagens de teste
+│   └── exemplo_microscopio.jpg
+│
+├── 📄 main.go                      # Servidor Go com WebSocket
+├── 📄 go.mod                       # Dependências Go
+├── 📄 go.sum                       # (gerado automaticamente)
+│
+├── 🐍 Python (Conversão):
+│   ├── convert_yolo_to_onnx.py    # Script de conversão
+│   ├── test_malaria_model.py      # Teste opcional
+│   ├── requirements.txt            # Dependências Python
+│   └── best_yolo.pt                # Modelo original (baixar)
+│
+├── 🚀 Scripts:
+│   ├── start.sh                    # Linux/Mac
+│   └── start.bat                   # Windows (criar similar)
+│
+└── 📖 README.md                    # Documentação
+
+
+===========================================================
+PASSO A PASSO PARA EXECUTAR
+===========================================================
+
+1️⃣ PREPARAR PYTHON
+   cd malaria-detector
+   pip install -r requirements.txt
+
+2️⃣ BAIXAR MODELO
+   Acesse: https://huggingface.co/fbononibelloepoch/malaria-detection
+   Baixe: best_yolo.pt (~19MB)
+   Coloque na raiz do projeto
+
+3️⃣ CONVERTER MODELO
+   python convert_yolo_to_onnx.py
+   
+   Resultado: best_yolo.onnx criado
+   
+4️⃣ ORGANIZAR ARQUIVOS
+   mkdir -p assets/models static
+   mv best_yolo.onnx assets/models/
+   cp index.html static/
+
+5️⃣ INSTALAR GO DEPENDENCIES
+   go mod download
+
+6️⃣ EXECUTAR SERVIDOR
+   # Opção 1: Script automático
+   chmod +x start.sh
+   ./start.sh
+   
+   # Opção 2: Manual
+   go run main.go
+
+7️⃣ ACESSAR INTERFACE
+   Abra navegador em: http://localhost:8080
+   Clique em "Conectar Câmera"
+
+
+===========================================================
+CONFIGURAÇÃO DE CÂMERA
+===========================================================
+
+📹 CÂMERA USB PADRÃO (Webcam):
+   No código main.go, linha:
+   webcam, err := gocv.OpenVideoCapture(0)
+   
+   0 = Câmera padrão
+   1 = Segunda câmera
+   2 = Terceira câmera, etc.
+
+🔬 MICROSCÓPIO COM CÂMERA IP/RTSP:
+   Substitua por:
+   webcam, err := gocv.OpenVideoCapture("rtsp://user:pass@ip:port/stream")
+   
+   Exemplos:
+   - "rtsp://admin:senha@192.168.1.100:554/stream1"
+   - "http://192.168.1.100:8080/video"
+
+📁 ARQUIVO DE VÍDEO (Teste):
+   webcam, err := gocv.OpenVideoCapture("video_teste.mp4")
+
+
+===========================================================
+AJUSTES DE PERFORMANCE
+===========================================================
+
+🚀 AUMENTAR FPS:
+   Em main.go, ajuste:
+   time.Sleep(33 * time.Millisecond)  // 30 FPS
+   
+   Para:
+   time.Sleep(16 * time.Millisecond)  // 60 FPS
+
+🎯 AJUSTAR SENSIBILIDADE:
+   Em main.go (constantes):
+   ConfThreshold = 0.25  // Aumentar = menos detecções
+   IOUThreshold = 0.45   // Ajustar duplicatas
+
+🖥️ USAR GPU (Se disponível):
+   net.SetPreferableTarget(gocv.NetTargetCUDA)
+
+
+===========================================================
+TROUBLESHOOTING
+===========================================================
+
+❌ "Falha ao abrir câmera"
+   → Verifique se outra aplicação está usando a câmera
+   → Teste com índice diferente (0, 1, 2...)
+   → No Linux: sudo usermod -a -G video $USER
+
+❌ "Modelo não encontrado"
+   → Verifique caminho: assets/models/best_yolo.onnx
+   → Execute convert_yolo_to_onnx.py primeiro
+
+❌ "WebSocket não conecta"
+   → Verifique se porta 8080 está livre
+   → Firewall pode estar bloqueando
+
+❌ FPS muito baixo
+   → Use GPU se disponível
+   → Reduza resolução da câmera
+   → Aumente ConfThreshold
+
+❌ "GoCV não compila"
+   → Instale OpenCV: apt-get install libopencv-dev
+   → macOS: brew install opencv
+   → Windows: https://gocv.io/getting-started/windows/
+
+
+===========================================================
+RECURSOS ADICIONAIS
+===========================================================
+
+📚 Documentação:
+   - GoCV: https://gocv.io
+   - Gorilla WebSocket: https://github.com/gorilla/websocket
+   - YOLOv8: https://docs.ultralytics.com
+
+🎓 Tutoriais:
+   - Streaming vídeo Go: https://gocv.io/writing-code/video/
+   - WebSocket Go: https://pkg.go.dev/github.com/gorilla/websocket
+
+🐛 Suporte:
+   - Issues GoCV: https://github.com/hybridgroup/gocv/issues
+   - Documentação YOLOv8: https://docs.ultralytics.com
+
+
+===========================================================

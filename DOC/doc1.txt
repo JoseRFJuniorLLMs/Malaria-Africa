@@ -1,0 +1,44 @@
+Documento de Integração: Modelo fbononibelloepoch/malaria-detection1. Análise dos Arquivos RecebidosVocê tem em mãos a configuração do modelo. Aqui está o que cada arquivo dita para o seu projeto em Go:README.md: Confirma que é uma arquitetura YOLOv8 para detecção de objetos (não apenas classificação).config.json (O mais importante): Define as regras "físicas" da rede neural.Resolução de Entrada: [640, 640]. Nota: No chat anterior falámos em 512, mas este modelo específico EXIGE imagens redimensionadas para 640x640.Classes:0: "infected" (O que procuramos: parasita).1: "uninfected" (Célula saudável).preprocessor_config.json:Confirma que é necessário fazer Resize (redimensionar) e Normalize (normalizar as cores) antes de enviar a imagem para a IA.2. O Que Falta (Ação Imediata)Os arquivos enviados são leves (KBs). Falta o arquivo pesado (MBs) que contém o cérebro da IA.Baixar os Pesos: Você precisa do arquivo best_yolo.pt (que vimos na lista de arquivos do repositório, com aprox. 19MB).Converter: Como o seu sistema é em Go, você não pode usar o .pt diretamente. Você deve usar aquele script Python que te passei para convertê-lo para ONNX.Comando de Exportação Atualizado (Baseado no config.json):Ao exportar, você deve forçar o tamanho 640.model.export(format='onnx', imgsz=640)3. Especificação Técnica para o Código GoBaseado no config.json, aqui estão as constantes que você deve declarar no seu código inference.go:ParâmetroValor do ArquivoComo usar no GoModel ArchitectureYOLOv8nDefine a lógica de pós-processamento (output shape).Input Size640 x 640gocv.BlobFromImage(img, 1.0/255.0, image.Pt(640, 640), ...)Confidence Threshold0.25Filtrar qualquer detecção com confiança menor que 25%.IoU Threshold0.45Usado para remover caixas duplicadas no mesmo parasita.Class ID 0"infected"Se a IA retornar 0, desenhar caixa VERMELHA.Class ID 1"uninfected"Se a IA retornar 1, desenhar caixa VERDE (ou ignorar).4. Algoritmo de Implementação (Step-by-Step)Passo 1: Carregamento (Init)O seu software Go deve ler o arquivo .onnx (gerado a partir do .pt) na inicialização.Passo 2: Pré-processamento (Loop da Câmera)A câmera do microscópio vai enviar uma imagem grande (ex: 1920x1080 ou 2560x1920).O config.json diz que o modelo só entende 640x640.Ação: O Go deve pegar o frame da câmera e fazer um "resize" para 640x640 antes de passar para a IA.Dica: Mantenha a imagem original em alta resolução para mostrar na tela do médico, use a pequena apenas para a IA "pensar".Passo 3: Pós-processamento (Interpretação)A saída do modelo YOLOv8 será uma matriz de números. Você deve filtrar:Ignorar tudo onde score < 0.25 (conforme config.json).Ignorar tudo onde class_id == 1 (se quiser contar apenas os infectados).Multiplicar as coordenadas das caixas detectadas (que estarão na escala de 640) para voltar à escala original da câmera (ex: 1920).5. Exemplo de Estrutura de Código (Go)Aqui está como essas configurações se traduzem em código Go usando GoCV:Gopackage main
+
+import (
+	"image"
+	"image/color"
+	"gocv.io/x/gocv"
+)
+
+// Constantes extraídas do config.json
+const (
+	ModelInputWidth  = 640
+	ModelInputHeight = 640
+	ConfThreshold    = 0.25
+	ClassInfected    = 0
+)
+
+func main() {
+	// 1. Carregar o Modelo (O arquivo .onnx que você vai criar)
+	net := gocv.ReadNet("assets/models/best_yolo.onnx", "")
+	defer net.Close()
+	net.SetPreferableBackend(gocv.NetBackendDefault)
+	net.SetPreferableTarget(gocv.NetTargetCPU)
+
+	// 2. Simulando leitura da Câmera
+	img := gocv.IMRead("laminas/exemplo_microscopio.jpg", gocv.IMReadColor)
+	defer img.Close()
+
+	// 3. Pré-processamento (Respeitando config.json)
+	// Converte para 640x640, normaliza (1/255) e troca RGB/BGR
+	blob := gocv.BlobFromImage(img, 1.0/255.0, image.Pt(ModelInputWidth, ModelInputHeight), gocv.NewScalar(0, 0, 0, 0), true, false)
+	defer blob.Close()
+
+	// 4. Inferência
+	net.SetInput(blob, "")
+	prob := net.Forward("") // Executa a IA
+	defer prob.Close()
+
+	// 5. Pós-processamento (Lógica simplificada)
+	// Você precisará iterar sobre 'prob' para achar as caixas
+	// Se classId == ClassInfected && score > ConfThreshold {
+	//     DesenharRetangulo(img)
+	// }
+}
+ResumoVocê já tem o "mapa" (config.json). Agora:Baixe o "terreno" (best_yolo.pt).Converta para ONNX usando imgsz=640.Programe o Go para redimensionar tudo para 640 antes de perguntar à IA.

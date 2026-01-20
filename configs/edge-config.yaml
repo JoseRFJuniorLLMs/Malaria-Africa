@@ -1,0 +1,25 @@
+# Configuração do Dispositivo Edge (Microscópio)
+
+# Hardware do Câmera
+camera:
+  device_id: 0                  # ID da câmera no OS (0 para webcam default)
+  width: 2592                   # 5MP Resolução (Ex: 2592 x 1944)
+  height: 1944
+  fps: 30
+  auto_focus: false             # C-Mount geralmente é foco manual
+
+# Inteligência Artificial
+ai:
+  model_path: "assets/models/yolov8.onnx"
+  confidence_threshold: 0.75    # Apenas detecções acima de 75%
+  iou_threshold: 0.45           # Intersection Over Union (para remover duplicados)
+
+# Armazenamento Local
+storage:
+  local_db_path: "malaria_exams.db"
+  images_dir: "captured_images/"
+
+# Sincronização
+sync:
+  cloud_endpoint: "http://localhost:8080/api/v1"
+  sync_interval_seconds: 60

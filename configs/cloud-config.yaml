@@ -1,0 +1,17 @@
+# Configuração da Cloud API
+
+database:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "password"
+  dbname: "malaria_cloud"
+
+storage:
+  s3_bucket: "angola-malaria-exams"
+  region: "af-south-1" # Region Cape Town (Exemplo)
+
+graph:
+  neo4j_uri: "bolt://localhost:7687"
+  user: "neo4j"
+  password: "password"

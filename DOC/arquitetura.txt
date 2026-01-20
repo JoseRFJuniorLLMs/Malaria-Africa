@@ -1,0 +1,144 @@
+Com base na arquitetura **Híbrida (Edge-Cloud)** desenhada, aqui está a estrutura de projeto recomendada.
+
+Para manter a organização e permitir o compartilhamento de código (como os modelos de dados) entre o software do laboratório (Edge) e o servidor (Cloud), recomendo uma estrutura do tipo **Monorepo** seguindo o padrão *Standard Go Project Layout*.
+
+### 1. Estrutura de Pastas e Arquivos
+
+```text
+/malaria-diagnosis-system
+├── /cmd                      # Pontos de entrada (Entry points) das aplicações
+│   ├── /edge-device          # O SOFTWARE DO LABORATÓRIO (PC Local)
+│   │   └── main.go           # Inicia GUI, Câmera e SQLite
+│   ├── /cloud-api            # O BACKEND NA NUVEM
+│   │   └── main.go           # Inicia API REST, Postgres e S3
+│   └── /etl-worker           # O PROCESSO DE FUNDO (Sincronia SQL -> Grafo)
+│       └── main.go           # Sincroniza dados para o Neo4j
+│
+├── /internal                 # Código privado da aplicação (Lógica principal)
+│   ├── /entity               # Estruturas de Dados (Structs: Paciente, Exame, Lamina)
+│   │
+│   ├── /hardware             # (Edge) Controle físico
+│   │   ├── camera.go         # Wrapper do GoCV para capturar frames
+│   │   └── microscope.go     # (Opcional) Se houver controle serial
+│   │
+│   ├── /ai                   # (Edge) Inteligência Artificial
+│   │   ├── inference.go      # Carrega o ONNX e roda a predição
+│   │   └── preproc.go        # Normalização de cor e tiling da imagem
+│   │
+│   ├── /storage              # Camada de Dados (Repositórios)
+│   │   ├── sqlite.go         # (Edge) Persistência local/offline
+│   │   ├── postgres.go       # (Cloud) Banco relacional principal
+│   │   └── s3.go             # (Cloud) Upload/Download de imagens
+│   │
+│   ├── /sync                 # (Edge) Sincronização
+│   │   └── uploader.go       # Envia exames pendentes para a nuvem
+│   │
+│   └── /graph                # (Cloud) Inteligência Epidemiológica
+│       └── neo4j.go          # Conexão com banco de grafo
+│
+├── /pkg                      # Código compartilhado público (ex: DTOs, Utils)
+│   └── /protocol             # Definição dos JSONs trocados entre Edge e Cloud
+│
+├── /configs                  # Arquivos de configuração
+│   ├── edge-config.yaml      # Config da câmera, threshold da IA, caminhos locais
+│   └── cloud-config.yaml     # Credenciais AWS S3, Postgres, Neo4j
+│
+├── /assets                   # Recursos estáticos
+│   └── /models
+│       └── yolov8.onnx       # O ARQUIVO DE IA TREINADO (Crítico)
+│
+├── /docs                     # Documentação do Projeto
+│   ├── architecture.md       # O diagrama Mermaid que geramos
+│   ├── api-spec.yaml         # Swagger/OpenAPI da comunicação Edge-Cloud
+│   └── setup-hardware.md     # Guia de instalação da câmera C-Mount
+│
+├── docker-compose.yml        # Para subir a Cloud localmente (Postgres, MinIO, Neo4j)
+├── Makefile                  # Comandos de build (make edge, make cloud)
+└── go.mod                    # Gerenciador de dependências Go
+
+```
+
+---
+
+### 2. Arquivos Essenciais para "Startar"
+
+Para o projeto rodar, você não precisa criar tudo de uma vez. Foque nestes arquivos iniciais para ter o **"Hello World" da Arquitetura**:
+
+1. **`go.mod`**: O coração do projeto.
+* Comando: `go mod init github.com/seu-usuario/angola-malaria-system`
+
+
+2. **`internal/hardware/camera.go`**:
+* Código que usa `gocv.VideoCapture` para abrir a webcam (ou câmera C-Mount) e mostrar uma janela com o vídeo.
+* *Meta:* Validar se o Go consegue "ver" o microscópio.
+
+
+3. **`internal/ai/inference.go`**:
+* Código que carrega o arquivo `assets/models/yolov8.onnx`.
+* *Meta:* Validar se o runtime ONNX está funcionando.
+
+
+4. **`configs/edge-config.yaml`**:
+* Define qual ID da câmera usar (ex: `device_id: 0`) e onde salvar as fotos localmente.
+
+
+
+---
+
+### 3. Documentação Necessária (Checklist)
+
+Para que outro desenvolvedor (ou você no futuro) consiga rodar este projeto, você precisa criar estes 4 documentos na pasta `/docs`:
+
+#### A. `README.md` (Visão Geral)
+
+* **Descrição:** O que é o projeto (Diagnóstico de Malária com Microscópio BDS400).
+* **Pré-requisitos de Sistema:**
+* Instalar Go 1.21+.
+* Instalar **OpenCV 4.x** (Obrigatório para o GoCV).
+* Instalar drivers da câmera industrial (se necessário).
+
+
+* **Como Rodar:**
+* `make edge` (Roda o software do laboratório).
+* `make up` (Sobe os bancos de dados via Docker).
+
+
+
+#### B. `SETUP-ENVIRONMENT.md` (Configuração do Ambiente)
+
+Este é o mais crítico, pois mexer com Visão Computacional em Go exige configurar C++ por baixo dos panos.
+
+* **Instalação do GoCV:** Instruções passo-a-passo para Linux/Windows/Mac (ex: instalar `mingw` no Windows).
+* **Modelo de IA:** Link para baixar o arquivo `.onnx` (já que ele é grande e não deve ir para o Git, ou fica no Git LFS).
+* **Variáveis de Ambiente:** Exemplo do arquivo `.env`:
+```env
+DB_HOST=localhost
+DB_PORT=5432
+S3_BUCKET=laminas-malaria
+AI_CONFIDENCE_THRESHOLD=0.75
+
+```
+
+
+
+#### C. `API-CONTRACT.md` (Comunicação Edge <-> Cloud)
+
+Define como o software local fala com o servidor. Exemplo:
+
+* **POST /api/v1/exams**
+* *Payload:* JSON com dados do paciente + Arquivo de Imagem (Multipart).
+* *Resposta:* ID do exame salvo na nuvem.
+
+
+
+#### D. `HARDWARE-MANUAL.md` (Físico)
+
+Baseado no manual do BDS400 que você enviou.
+
+* Como acoplar a câmera no C-Mount.
+* Como calibrar o foco inicial manualmente antes de iniciar o software.
+* Requisitos da Câmera: "Sensor CMOS Global Shutter, resolução mínima 5MP".
+
+### Próximo Passo Prático
+
+Você quer que eu gere o **código do `Makefile**` para facilitar a instalação das dependências (especialmente o GoCV), ou prefere um **esboço do código `camera.go**` para testar se a câmera abre?

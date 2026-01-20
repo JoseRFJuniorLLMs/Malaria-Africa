@@ -1,0 +1,10 @@
+---
+models:
+  - name: malaria-detection
+    results:
+      - task:
+          type: object-detection
+          name: Object Detection
+    framework: ultralytics
+    model-type: yolov8
+    inference: ultralytics

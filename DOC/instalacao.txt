@@ -1,0 +1,129 @@
+ Instruções de Uso Completas
+Passo 1: Preparar Ambiente Python
+bash# Instalar dependências
+pip install -r requirements.txt
+
+# Ou com conda
+conda create -n malaria python=3.10
+conda activate malaria
+pip install -r requirements.txt
+Passo 2: Baixar e Converter o Modelo
+bash# 1. Baixar o modelo (faça manualmente de):
+# https://huggingface.co/fbononibelloepoch/malaria-detection/blob/main/best_yolo.pt
+
+# 2. Colocar best_yolo.pt na mesma pasta do script
+
+# 3. Converter para ONNX
+python convert_yolo_to_onnx.py
+```
+
+**Saída esperada:**
+```
+✅ Conversão concluída com sucesso!
+📄 Arquivo ONNX: best_yolo.onnx
+📊 Tamanho: ~19 MB
+Passo 3: (Opcional) Testar com Python
+bash# Testar o modelo antes de usar no Go
+python test_malaria_model.py
+Passo 4: Preparar Ambiente Go
+bash# Instalar GoCV (requer OpenCV instalado)
+# Ubuntu/Debian:
+sudo apt-get install libopencv-dev
+
+# macOS:
+brew install opencv
+
+# Windows: siga https://gocv.io/getting-started/windows/
+
+# Instalar dependências Go
+go mod download
+```
+
+### **Passo 5: Estrutura de Pastas**
+
+Organize seu projeto assim:
+```
+malaria-detector/
+├── assets/
+│   └── models/
+│       └── best_yolo.onnx       # Modelo convertido
+├── laminas/
+│   └── exemplo_microscopio.jpg  # Suas imagens de teste
+├── malaria_detector.go          # Código principal
+├── go.mod
+├── convert_yolo_to_onnx.py
+├── test_malaria_model.py
+└── requirements.txt
+Passo 6: Executar Detecção em Go
+bash# Compilar e executar
+go run malaria_detector.go
+
+# Ou compilar primeiro
+go build -o malaria_detector
+./malaria_detector
+```
+
+**Saída esperada:**
+```
+🔬 Sistema de Detecção de Malária - YOLOv8
+==================================================
+✅ Modelo carregado com sucesso!
+📸 Imagem carregada: 1920x1080
+🔍 Executando detecção...
+
+📊 Resultados:
+   Total de detecções: 15
+   Células infectadas: 8
+   Células saudáveis: 7
+
+🎯 Detecções:
+   1. infected (87.5%) em [245,189,298,245]
+   2. infected (82.3%) em [567,432,623,487]
+   ...
+
+✅ Resultado salvo em: resultado_deteccao.jpg
+
+🔧 Customizações Importantes
+Ajustar Thresholds
+No arquivo Go, modifique as constantes conforme necessário:
+goconst (
+    ConfThreshold = 0.25  // Aumentar para menos detecções (mais precisão)
+    IOUThreshold  = 0.45  // Ajustar para controlar duplicatas
+)
+Processar Vídeo da Câmera
+Substitua a leitura de imagem por captura de vídeo:
+go// Em vez de IMRead, use VideoCapture
+webcam, _ := gocv.OpenVideoCapture(0)
+defer webcam.Close()
+
+img := gocv.NewMat()
+defer img.Close()
+
+for {
+    webcam.Read(&img)
+    detections, _ := detector.Detect(img)
+    DrawDetections(&img, detections)
+    window.IMShow(img)
+    if window.WaitKey(1) == 27 { // ESC para sair
+        break
+    }
+}
+
+📝 Notas Técnicas
+
+Tamanho de Entrada: O modelo requer imagens de 640x640. O código Go redimensiona automaticamente.
+Normalização: O preprocessamento divide por 255.0 conforme padrão YOLO.
+Classes:
+
+0 = infected (vermelho)
+1 = uninfected (verde)
+
+
+Performance: Para melhorar velocidade, considere usar GPU modificando:
+
+go   net.SetPreferableTarget(gocv.NetTargetCUDA)
+
+Formato de Saída YOLOv8: [x_center, y_center, width, height, conf_class0, conf_class1]
+
+
+Todos os códigos estão prontos para uso! Alguma dúvida sobre algum arquivo específico?
