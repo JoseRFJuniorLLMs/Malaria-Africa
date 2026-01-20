@@ -1,6 +1,6 @@
 # User specified
 archive/
-assets/
+#assets/
 
 # Verified Large Files
 *.pt
